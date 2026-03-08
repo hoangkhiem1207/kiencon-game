@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kiến con đi ô tô</title>
+
+<style>
+
+*{
+box-sizing:border-box;
+-webkit-tap-highlight-color: transparent;
+}
+
+body{
+margin:0;
+overflow:hidden;
+background:#111;
+font-family:Arial, Helvetica, sans-serif;
+}
+
+#game-wrapper{
+width:100vw;
+height:100vh;
+display:flex;
+align-items:center;
+justify-content:center;
+}
+
+#game{
+width:1920px;
+height:1080px;
+position:relative;
+transform-origin:center center;
+overflow:hidden;
+}
+
+#background{
+position:absolute;
+width:100%;
+height:100%;
+background-image:url("assets/background.png");
+background-size:cover;
+background-position:center;
+}
+
+.topbar{
+position:absolute;
+top:10px;
+width:100%;
+display:flex;
+flex-direction:column;
+align-items:center;
+z-index:20;
+}
+
+h1{
+margin:0;
+font-size:52px;
+color:#2c3e50;
+text-shadow:0 3px 8px rgba(255,255,255,0.75);
+}
+
+.hud{
+display:flex;
+gap:16px;
+margin-top:10px;
+}
+
+.hud-box{
+background:white;
+border-radius:18px;
+padding:14px 20px;
+font-size:28px;
+font-weight:bold;
+box-shadow:0 4px 10px rgba(0,0,0,0.12);
+}
+
+.icon-btn{
+display:flex;
+align-items:center;
+gap:10px;
+border:none;
+border-radius:18px;
+background:white;
+padding:12px 18px;
+cursor:pointer;
+font-size:26px;
+box-shadow:0 4px 10px rgba(0,0,0,0.18);
+}
+
+.icon-btn img{
+width:36px;
+}
+
+.bus{
+position:absolute;
+left:50%;
+top:76%;
+transform:translate(-50%,-50%);
+width:760px;
+z-index:5;
+}
+
+.bus img{
+width:100%;
+pointer-events:none;
+}
+
+.bus.shake{
+animation:shake .35s linear;
+}
+
+@keyframes shake{
+0%{transform:translate(-50%,-50%)}
+25%{transform:translate(-52%,-50%)}
+50%{transform:translate(-48%,-50%)}
+75%{transform:translate(-52%,-50%)}
+100%{transform:translate(-50%,-50%)}
+}
+
+#windowPassengers{
+position:absolute;
+width:100%;
+height:100%;
+}
+
+.window-passenger{
+position:absolute;
+width:90px;
+height:115px;
+object-fit:contain;
+}
+
+.feedback-icon{
+position:absolute;
+width:130px;
+left:50%;
+top:18%;
+transform:translate(-50%,-50%);
+display:none;
+}
+
+.animals{
+position:absolute;
+left:30px;
+bottom:30px;
+display:grid;
+grid-template-columns:repeat(3,104px);
+gap:14px;
+}
+
+.card{
+background:white;
+border-radius:16px;
+padding:8px;
+text-align:center;
+cursor:pointer;
+width:104px;
+box-shadow:0 6px 14px rgba(0,0,0,0.15);
+}
+
+.card img{
+width:60px;
+}
+
+.card-name{
+font-size:22px;
+font-weight:bold;
+}
+
+.drag-ghost{
+position:absolute;
+width:96px;
+height:96px;
+pointer-events:none;
+z-index:999;
+display:none;
+transform:translate(-50%,-50%);
+}
+
+.sparkle{
+position:absolute;
+width:24px;
+height:24px;
+background:radial-gradient(circle, #fff 0%, #ffd700 60%, transparent 70%);
+border-radius:50%;
+animation:spark .7s forwards;
+}
+
+@keyframes spark{
+0%{transform:scale(.3);opacity:1}
+100%{transform:translate(var(--dx),var(--dy)) scale(1.4);opacity:0}
+}
+
+.win-overlay{
+position:absolute;
+inset:0;
+background:rgba(0,0,0,0.3);
+display:none;
+align-items:center;
+justify-content:center;
+z-index:100;
+}
+
+.win-box{
+background:white;
+padding:40px;
+border-radius:24px;
+text-align:center;
+}
+
+.win-box h2{
+font-size:46px;
+margin:0 0 10px 0;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="game-wrapper">
+<div id="game">
+
+<div id="background"></div>
+
+<div class="topbar">
+<h1>🐜 Kiến con đi ô tô</h1>
+
+<div class="hud">
+<div class="hud-box">Đúng: <span id="okCount">0</span>/6</div>
+<div class="hud-box">Điểm: <span id="score">0</span></div>
+
+<button class="icon-btn" onclick="resetGame()">
+<img src="assets/button_restart.png">
+Chơi lại
+</button>
+
+<button class="icon-btn" onclick="toggleMusic()">🎵 Nhạc</button>
+</div>
+</div>
+
+<div class="bus" id="busZone">
+<img src="assets/bus.png">
+
+<div id="windowPassengers"></div>
+
+<img id="wrongX" class="feedback-icon" src="assets/wrong_x.png">
+<img id="correctCheck" class="feedback-icon" src="assets/correct_check.png">
+</div>
+
+<div class="animals" id="animalGrid"></div>
+
+<div class="win-overlay" id="winOverlay">
+<div class="win-box">
+<h2>🎉 Hoàn thành!</h2>
+<p>Bạn đã tìm đúng tất cả các bạn đi xe buýt.</p>
+<button class="icon-btn" onclick="resetGame()">
+<img src="assets/button_restart.png"> Chơi lại
+</button>
+</div>
+</div>
+
+<div id="dragGhost" class="drag-ghost"></div>
+
+</div>
+</div>
+
+<script>
+
+const animals=[
+{id:"ant",name:"Kiến",img:"assets/ant.png",correct:true},
+{id:"goat",name:"Dê",img:"assets/goat.png",correct:true},
+{id:"dog",name:"Chó",img:"assets/dog.png",correct:true},
+{id:"monkey",name:"Khỉ",img:"assets/monkey.png",correct:true},
+{id:"pig",name:"Lợn",img:"assets/pig.png",correct:true},
+{id:"bear",name:"Gấu",img:"assets/bear.png",correct:true},
+
+{id:"rabbit",name:"Thỏ",img:"assets/rabbit.png",correct:false},
+{id:"cat",name:"Mèo",img:"assets/cat.png",correct:false},
+{id:"duck",name:"Vịt",img:"assets/duck.png",correct:false},
+{id:"chicken",name:"Gà",img:"assets/chicken.png",correct:false},
+{id:"fox",name:"Cáo",img:"assets/fox.png",correct:false}
+];
+
+let score=0;
+let okCount=0;
+let boarded=new Set();
+let currentOrder=[];
+
+/* AUDIO */
+
+const bgMusic=new Audio("assets/bg.mp3");
+bgMusic.loop=true;
+
+const soundWin=new Audio("assets/win.mp3");
+const soundLose=new Audio("assets/lose.mp3");
+const soundEnd=new Audio("assets/endgame.mp3");
+
+/* ELEMENTS */
+
+const grid=document.getElementById("animalGrid");
+const windowPassengers=document.getElementById("windowPassengers");
+const wrongX=document.getElementById("wrongX");
+const correctCheck=document.getElementById("correctCheck");
+const bus=document.getElementById("busZone");
+const dragGhost=document.getElementById("dragGhost");
+
+function shuffle(a){
+return a.sort(()=>Math.random()-0.5);
+}
+
+function updateHUD(){
+document.getElementById("score").innerText=score;
+document.getElementById("okCount").innerText=okCount;
+}
+
+function renderSeats(){
+
+windowPassengers.innerHTML="";
+
+const pos=[
+{left:-120,top:-300},
+{left:-20,top:-300},
+{left:60,top:-300},
+{left:140,top:-300},
+{left:235,top:-300},
+{left:315,top:-300}
+];
+
+let i=0;
+
+boarded.forEach(id=>{
+
+const a=animals.find(x=>x.id==id);
+
+let img=document.createElement("img");
+img.src=a.img;
+img.className="window-passenger";
+img.style.left=pos[i].left+"px";
+img.style.top=pos[i].top+"px";
+
+windowPassengers.appendChild(img);
+
+i++;
+
+});
+}
+
+function showWrong(){
+soundLose.currentTime=0;
+soundLose.play();
+
+wrongX.style.display="block";
+bus.classList.add("shake");
+
+setTimeout(()=>{
+wrongX.style.display="none";
+bus.classList.remove("shake");
+},600);
+}
+
+function showCorrect(){
+soundWin.currentTime=0;
+soundWin.play();
+
+correctCheck.style.display="block";
+
+setTimeout(()=>{
+correctCheck.style.display="none";
+},600);
+}
+
+function checkWin(){
+if(okCount>=6){
+
+soundEnd.play();
+document.getElementById("winOverlay").style.display="flex";
+
+}
+}
+
+function attemptDrop(id){
+
+const a=animals.find(x=>x.id==id);
+
+if(a.correct){
+
+if(boarded.has(id))return;
+
+boarded.add(id);
+okCount++;
+score+=10;
+
+showCorrect();
+renderSeats();
+checkWin();
+
+}else{
+
+score=Math.max(0,score-3);
+showWrong();
+
+}
+
+updateHUD();
+renderAnimals();
+}
+
+function renderAnimals(){
+
+grid.innerHTML="";
+
+const list=currentOrder.filter(a=>!(a.correct&&boarded.has(a.id)));
+
+list.forEach(a=>{
+
+const card=document.createElement("div");
+card.className="card";
+
+card.innerHTML=`
+<img src="${a.img}">
+<div class="card-name">${a.name}</div>
+`;
+
+card.onclick=()=>attemptDrop(a.id);
+
+grid.appendChild(card);
+
+});
+}
+
+function resetGame(){
+
+score=0;
+okCount=0;
+boarded.clear();
+
+currentOrder=shuffle([...animals]);
+
+document.getElementById("winOverlay").style.display="none";
+
+updateHUD();
+renderSeats();
+renderAnimals();
+
+}
+
+function toggleMusic(){
+
+if(bgMusic.paused){
+bgMusic.play();
+}else{
+bgMusic.pause();
+}
+
+}
+
+currentOrder=shuffle([...animals]);
+
+updateHUD();
+renderSeats();
+renderAnimals();
+
+</script>
+
+</body>
+</html>
